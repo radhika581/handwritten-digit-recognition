@@ -236,23 +236,6 @@
     font-size: 12px; color: var(--text-dim);
     text-align: center; padding: 20px 0;
   }
-
-  /* ── API section ─────────────────────────────────────────────────── */
-  .api-endpoint {
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-family: 'Courier New', monospace;
-    font-size: 12px;
-    color: var(--purple-200);
-    margin-bottom: 8px;
-  }
-  .api-method {
-    color: var(--teal-400);
-    font-weight: 700;
-    margin-right: 8px;
-  }
 </style>
 </head>
 <body>
@@ -316,15 +299,6 @@
       <div class="result-conf" id="resultConf"></div>
     </div>
 
-    <!-- API -->
-    <div class="panel">
-      <div class="panel-title">🔌 API Endpoints</div>
-      <div class="api-endpoint"><span class="api-method">POST</span>/predict</div>
-      <div class="api-endpoint"><span class="api-method">POST</span>/predict/upload</div>
-      <div class="api-endpoint"><span class="api-method">POST</span>/predict/batch</div>
-      <div class="api-endpoint"><span class="api-method">GET</span> /health</div>
-      <p style="font-size:11px;color:var(--text-dim);margin-top:8px">Run <code style="color:var(--purple-200)">python app.py</code> to start the REST API on port 5000</p>
-    </div>
   </div>
 
   <!-- RIGHT: analysis panels -->
