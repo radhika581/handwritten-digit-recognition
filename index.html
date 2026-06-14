@@ -228,19 +228,8 @@
     grid-column: span 1;
   }
 
-  /* ── Confusion matrix ────────────────────────────────────────────── */
-  .cm-wrap { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
-  .cm-cell {
-    aspect-ratio: 1;
-    border-radius: 3px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 9px; font-weight: 600;
-    cursor: default;
-  }
-
   /* ── Right grid ──────────────────────────────────────────────────── */
   .right-top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .right-bottom { display: grid; grid-template-columns: 1fr; gap: 16px; }
 
   /* ── Placeholder text ────────────────────────────────────────────── */
   .placeholder {
@@ -386,20 +375,6 @@
       </div>
     </div>
 
-    <div class="right-bottom" style="grid-template-columns:1fr">
-
-      <!-- Confusion matrix -->
-      <div class="panel">
-        <div class="panel-title">🎯 Confusion matrix</div>
-        <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Diagonal = correct predictions</p>
-        <div class="cm-wrap" id="confMatrix"></div>
-        <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;border-radius:2px;background:#534AB7"></div><span style="font-size:10px;color:var(--text-dim)">High (≥95%)</span></div>
-          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;border-radius:2px;background:#AFA9EC"></div><span style="font-size:10px;color:var(--text-dim)">Low errors</span></div>
-          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;border-radius:2px;background:#231f38"></div><span style="font-size:10px;color:var(--text-dim)">Near zero</span></div>
-        </div>
-      </div>
-    </div>
 
   </div>
 </div>
@@ -454,42 +429,6 @@ function getPixels28(){
   const px=[];
   for(let i=0;i<784;i++) px.push(d[i*4]/255);
   return px;
-}
-
-// ── Simulated CNN inference ───────────────────────────────────────────────
-function simulateCNN(px){
-  const total = px.reduce((a,b)=>a+b,0);
-  const mean  = total/784;
-
-  let cx=0,cy=0;
-  for(let i=0;i<28;i++) for(let j=0;j<28;j++){ cx+=j*px[i*28+j]; cy+=i*px[i*28+j]; }
-  if(total>0){ cx/=total; cy/=total; } else { cx=14; cy=14; }
-  cx/=28; cy/=28;
-
-  let vertSym=0;
-  for(let i=0;i<28;i++) for(let j=0;j<14;j++) vertSym+=Math.abs(px[i*28+j]-px[i*28+(27-j)]);
-  vertSym=1-vertSym/196;
-
-  let topH=0,botH=0;
-  for(let i=0;i<14;i++) for(let j=0;j<28;j++){ topH+=px[i*28+j]; botH+=px[(i+14)*28+j]; }
-  const topRatio=topH/(topH+botH+0.001);
-
-  const s=new Array(10).fill(0);
-  s[0]=vertSym*0.9+(1-mean)*0.4+(Math.abs(cx-0.5)<0.12?0.5:0);
-  s[1]=(1-vertSym)*0.8+(cx>0.5?0.4:0.1)+(1-mean)*0.2;
-  s[2]=topRatio*0.6+(1-vertSym)*0.5+mean*0.3;
-  s[3]=topRatio*0.4+vertSym*0.4+mean*0.4;
-  s[4]=(1-vertSym)*0.8+(cy<0.5?0.5:0.1)+mean*0.2;
-  s[5]=(1-topRatio)*0.6+(1-vertSym)*0.3+mean*0.4;
-  s[6]=(1-topRatio)*0.9+vertSym*0.3+mean*0.2;
-  s[7]=topRatio*0.85+(1-vertSym)*0.3+(1-mean)*0.2;
-  s[8]=vertSym*0.8+mean*0.5+(Math.abs(cx-0.5)<0.1?0.4:0);
-  s[9]=topRatio*0.4+(1-vertSym)*0.5+(cy>0.5?0.5:0.1);
-
-  const noisy=s.map(v=>v+Math.random()*0.25);
-  const exp=noisy.map(v=>Math.exp(v*3.5));
-  const sum=exp.reduce((a,b)=>a+b,0);
-  return exp.map(v=>v/sum);
 }
 
 // ── Run prediction (calls real Flask API) ───────────────────────────────
