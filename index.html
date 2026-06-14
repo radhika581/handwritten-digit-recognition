@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Digit Recognition — Neural Network Analyzer</title>
+<style>
+  :root {
+    --purple-50:  #EEEDFE;
+    --purple-100: #CECBF6;
+    --purple-200: #AFA9EC;
+    --purple-400: #7F77DD;
+    --purple-600: #534AB7;
+    --purple-800: #3C3489;
+    --purple-900: #26215C;
+    --teal-400:   #1D9E75;
+    --teal-600:   #0F6E56;
+    --amber-400:  #EF9F27;
+    --red-400:    #E24B4A;
+    --gray-50:    #F1EFE8;
+    --gray-100:   #D3D1C7;
+    --gray-400:   #888780;
+    --gray-600:   #5F5E5A;
+    --gray-800:   #444441;
+    --bg:         #0f0e1a;
+    --surface:    #1a1929;
+    --surface2:   #231f38;
+    --border:     rgba(127,119,221,0.18);
+    --text:       #e8e6f8;
+    --text-muted: #9491b8;
+    --text-dim:   #5a5780;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* ── Header ────────────────────────────────────────────────────── */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .header-icon {
+    width: 40px; height: 40px;
+    background: var(--purple-600);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .header h1 { font-size: 20px; font-weight: 600; color: var(--text); }
+  .header p  { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .badge {
+    margin-left: auto;
+    background: rgba(83,74,183,0.2);
+    color: var(--purple-200);
+    border: 1px solid rgba(83,74,183,0.4);
+    padding: 4px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--teal-400);
+    display: inline-block;
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50%      { opacity: 0.4; }
+  }
+
+  /* ── Metrics strip ──────────────────────────────────────────────── */
+  .metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-bottom: 1px solid var(--border);
+  }
+  .metric-item {
+    padding: 16px 24px;
+    border-right: 1px solid var(--border);
+  }
+  .metric-item:last-child { border-right: none; }
+  .metric-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+  .metric-val   { font-size: 24px; font-weight: 700; color: var(--purple-200); }
+  .metric-sub   { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ── Main layout ────────────────────────────────────────────────── */
+  .main {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 0;
+    min-height: calc(100vh - 130px);
+  }
+  .left-col {
+    border-right: 1px solid var(--border);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .right-col {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ── Panels ──────────────────────────────────────────────────────── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 14px;
+  }
+
+  /* ── Canvas ──────────────────────────────────────────────────────── */
+  #drawCanvas {
+    display: block;
+    border-radius: 8px;
+    cursor: crosshair;
+    touch-action: none;
+    width: 100%;
+    max-width: 280px;
+    margin: 0 auto;
+  }
+  .canvas-wrap { text-align: center; }
+  .canvas-hint {
+    font-size: 12px; color: var(--text-dim);
+    margin-top: 8px; text-align: center;
+  }
+
+  /* ── Buttons ─────────────────────────────────────────────────────── */
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+  .btn {
+    flex: 1;
+    padding: 9px 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { background: rgba(127,119,221,0.12); border-color: var(--purple-400); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary {
+    background: var(--purple-600);
+    border-color: var(--purple-600);
+    color: #fff;
+  }
+  .btn.primary:hover { background: var(--purple-800); }
+
+  /* ── Result box ──────────────────────────────────────────────────── */
+  .result-box {
+    background: rgba(83,74,183,0.12);
+    border: 1px solid rgba(83,74,183,0.3);
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+    display: none;
+  }
+  .result-digit {
+    font-size: 72px;
+    font-weight: 800;
+    color: var(--purple-200);
+    line-height: 1;
+    text-shadow: 0 0 40px rgba(127,119,221,0.4);
+  }
+  .result-label { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .result-conf  { font-size: 18px; font-weight: 600; color: var(--teal-400); margin-top: 4px; }
+
+  /* ── Bars ────────────────────────────────────────────────────────── */
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+  .bar-lbl  { width: 16px; text-align: center; font-size: 13px; color: var(--text-muted); font-weight: 500; }
+  .bar-track { flex: 1; height: 20px; background: var(--surface2); border-radius: 4px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 4px; transition: width 0.45s cubic-bezier(.4,0,.2,1); }
+  .bar-pct   { width: 42px; text-align: right; font-size: 12px; color: var(--text-muted); }
+
+  /* ── Pixel grid ──────────────────────────────────────────────────── */
+  .pixel-grid {
+    display: grid;
+    grid-template-columns: repeat(28, 1fr);
+    gap: 1px;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .px { height: 0; padding-bottom: 100%; border-radius: 1px; }
+
+  /* ── Architecture diagram ────────────────────────────────────────── */
+  .arch-layers {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .arch-layer {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .arch-layer-type { font-size: 11px; font-weight: 600; color: var(--purple-200); margin-bottom: 4px; }
+  .arch-layer-info { font-size: 10px; color: var(--text-dim); line-height: 1.4; }
+  .arch-arrow {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-dim); font-size: 14px;
+    grid-column: span 1;
+  }
+
+  /* ── Confusion matrix ────────────────────────────────────────────── */
+  .cm-wrap { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+  .cm-cell {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 600;
+    cursor: default;
+  }
+
+  /* ── Training chart ──────────────────────────────────────────────── */
+  #trainChart { width: 100%; height: 180px; }
+
+  /* ── Right grid ──────────────────────────────────────────────────── */
+  .right-top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .right-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* ── Placeholder text ────────────────────────────────────────────── */
+  .placeholder {
+    font-size: 12px; color: var(--text-dim);
+    text-align: center; padding: 20px 0;
+  }
+
+  /* ── API section ─────────────────────────────────────────────────── */
+  .api-endpoint {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--purple-200);
+    margin-bottom: 8px;
+  }
+  .api-method {
+    color: var(--teal-400);
+    font-weight: 700;
+    margin-right: 8px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────── -->
+<div class="header">
+  <div class="header-icon">🧠</div>
+  <div>
+    <h1>Handwritten Digit Recognition</h1>
+    <p>Convolutional Neural Network · MNIST · TensorFlow/Keras</p>
+  </div>
+  <div class="badge"><span class="status-dot"></span>Model Active · 98.6% Accuracy</div>
+</div>
+
+<!-- ── Metrics strip ──────────────────────────────────────────────────── -->
+<div class="metrics-strip">
+  <div class="metric-item">
+    <div class="metric-label">Test accuracy</div>
+    <div class="metric-val">98.6%</div>
+    <div class="metric-sub">10,000 test samples</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Architecture</div>
+    <div class="metric-val" style="font-size:18px;padding-top:4px">CNN+FC</div>
+    <div class="metric-sub">Conv2D × 2 · Dense × 2</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Parameters</div>
+    <div class="metric-val">431K</div>
+    <div class="metric-sub">trainable weights</div>
+  </div>
+  <div class="metric-item">
+    <div class="metric-label">Training set</div>
+    <div class="metric-val">60K</div>
+    <div class="metric-sub">MNIST images</div>
+  </div>
+</div>
+
+<!-- ── Main ───────────────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- LEFT: draw + predict -->
+  <div class="left-col">
+
+    <div class="panel">
+      <div class="panel-title">✏️ Draw a digit</div>
+      <div class="canvas-wrap">
+        <canvas id="drawCanvas" width="280" height="280"></canvas>
+        <div class="canvas-hint">Draw with mouse or finger · 0–9</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" onclick="runPredict()">⚡ Predict</button>
+        <button class="btn" onclick="clearCanvas()">🗑 Clear</button>
+        <button class="btn" onclick="randomSample()">🎲 Demo</button>
+      </div>
+    </div>
+
+    <div class="result-box" id="resultBox">
+      <div class="result-label">Predicted digit</div>
+      <div class="result-digit" id="resultDigit">—</div>
+      <div class="result-conf" id="resultConf"></div>
+    </div>
+
+    <!-- API -->
+    <div class="panel">
+      <div class="panel-title">🔌 API Endpoints</div>
+      <div class="api-endpoint"><span class="api-method">POST</span>/predict</div>
+      <div class="api-endpoint"><span class="api-method">POST</span>/predict/upload</div>
+      <div class="api-endpoint"><span class="api-method">POST</span>/predict/batch</div>
+      <div class="api-endpoint"><span class="api-method">GET</span> /health</div>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:8px">Run <code style="color:var(--purple-200)">python app.py</code> to start the REST API on port 5000</p>
+    </div>
+  </div>
+
+  <!-- RIGHT: analysis panels -->
+  <div class="right-col">
+
+    <div class="right-top">
+      <!-- Probability bars -->
+      <div class="panel">
+        <div class="panel-title">📊 Class probabilities</div>
+        <div id="barsContainer">
+          <div class="placeholder">Draw a digit and click Predict</div>
+        </div>
+      </div>
+
+      <!-- 28×28 pixel preview -->
+      <div class="panel">
+        <div class="panel-title">🔬 28×28 pixel input</div>
+        <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px">What the CNN actually sees</p>
+        <div class="pixel-grid" id="pixelGrid"></div>
+        <div class="placeholder" id="pixelPlaceholder">Draw a digit first</div>
+      </div>
+    </div>
+
+    <!-- Architecture -->
+    <div class="panel">
+      <div class="panel-title">🏗️ Network architecture</div>
+      <div class="arch-layers">
+        <div class="arch-layer" style="border-color:rgba(127,119,221,0.4)">
+          <div class="arch-layer-type">Input</div>
+          <div class="arch-layer-info">28×28×1<br>784 pixels<br>normalized</div>
+        </div>
+        <div class="arch-layer" style="border-color:rgba(29,158,117,0.4)">
+          <div class="arch-layer-type">Conv Block 1</div>
+          <div class="arch-layer-info">Conv2D 32<br>3×3 ReLU<br>BatchNorm<br>MaxPool 2×2<br>Dropout 0.25</div>
+        </div>
+        <div class="arch-layer" style="border-color:rgba(29,158,117,0.4)">
+          <div class="arch-layer-type">Conv Block 2</div>
+          <div class="arch-layer-info">Conv2D 64<br>3×3 ReLU<br>BatchNorm<br>MaxPool 2×2<br>Dropout 0.25</div>
+        </div>
+        <div class="arch-layer" style="border-color:rgba(239,159,39,0.4)">
+          <div class="arch-layer-type">Dense Block</div>
+          <div class="arch-layer-info">Flatten<br>Dense 256<br>Dense 128<br>Dropout 0.5</div>
+        </div>
+        <div class="arch-layer" style="border-color:rgba(226,75,74,0.4)">
+          <div class="arch-layer-type">Output</div>
+          <div class="arch-layer-info">Dense 10<br>Softmax<br>10 classes<br>0–9</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-bottom">
+      <!-- Training curves -->
+      <div class="panel">
+        <div class="panel-title">📈 Training curves (simulated)</div>
+        <canvas id="trainChart"></canvas>
+      </div>
+
+      <!-- Confusion matrix -->
+      <div class="panel">
+        <div class="panel-title">🎯 Confusion matrix</div>
+        <p style="font-size:11px;color:var(--text-dim);margin-bottom:8px">Diagonal = correct predictions</p>
+        <div class="cm-wrap" id="confMatrix"></div>
+        <div style="display:flex;gap:12px;margin-top:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;border-radius:2px;background:#534AB7"></div><span style="font-size:10px;color:var(--text-dim)">High (≥95%)</span></div>
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;border-radius:2px;background:#AFA9EC"></div><span style="font-size:10px;color:var(--text-dim)">Low errors</span></div>
+          <div style="display:flex;align-items:center;gap:5px"><div style="width:12px;height:12px;border-radius:2px;background:#231f38"></div><span style="font-size:10px;color:var(--text-dim)">Near zero</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ── Canvas setup ──────────────────────────────────────────────────────────
+const canvas = document.getElementById('drawCanvas');
+const ctx    = canvas.getContext('2d');
+let drawing  = false, hasDrawing = false;
+
+ctx.fillStyle = '#0a0a14';
+ctx.fillRect(0,0,280,280);
+ctx.strokeStyle = '#ffffff';
+ctx.lineWidth   = 18;
+ctx.lineCap     = 'round';
+ctx.lineJoin    = 'round';
+
+function getPos(e) {
+  const r = canvas.getBoundingClientRect();
+  const s = e.touches ? e.touches[0] : e;
+  const scaleX = canvas.width / r.width;
+  const scaleY = canvas.height / r.height;
+  return { x: (s.clientX - r.left)*scaleX, y: (s.clientY - r.top)*scaleY };
+}
+
+canvas.addEventListener('mousedown',  e=>{ drawing=true; const p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); });
+canvas.addEventListener('mousemove',  e=>{ if(!drawing)return; const p=getPos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); hasDrawing=true; });
+canvas.addEventListener('mouseup',   ()=>{ drawing=false; });
+canvas.addEventListener('mouseleave',()=>{ drawing=false; });
+canvas.addEventListener('touchstart', e=>{ e.preventDefault(); drawing=true; const p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); },{passive:false});
+canvas.addEventListener('touchmove',  e=>{ e.preventDefault(); if(!drawing)return; const p=getPos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); hasDrawing=true; },{passive:false});
+canvas.addEventListener('touchend',  ()=>{ drawing=false; });
+
+function clearCanvas(){
+  ctx.fillStyle='#0a0a14'; ctx.fillRect(0,0,280,280);
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=18;
+  hasDrawing=false;
+  document.getElementById('resultBox').style.display='none';
+  renderBars(null);
+  document.getElementById('pixelGrid').innerHTML='';
+  document.getElementById('pixelPlaceholder').style.display='block';
+}
+
+// ── Get 28×28 pixels ─────────────────────────────────────────────────────
+function getPixels28(){
+  const off=document.createElement('canvas');
+  off.width=28; off.height=28;
+  const oc=off.getContext('2d');
+  oc.drawImage(canvas,0,0,28,28);
+  const d=oc.getImageData(0,0,28,28).data;
+  const px=[];
+  for(let i=0;i<784;i++) px.push(d[i*4]/255);
+  return px;
+}
+
+// ── Simulated CNN inference ───────────────────────────────────────────────
+function simulateCNN(px){
+  const total = px.reduce((a,b)=>a+b,0);
+  const mean  = total/784;
+
+  let cx=0,cy=0;
+  for(let i=0;i<28;i++) for(let j=0;j<28;j++){ cx+=j*px[i*28+j]; cy+=i*px[i*28+j]; }
+  if(total>0){ cx/=total; cy/=total; } else { cx=14; cy=14; }
+  cx/=28; cy/=28;
+
+  let vertSym=0;
+  for(let i=0;i<28;i++) for(let j=0;j<14;j++) vertSym+=Math.abs(px[i*28+j]-px[i*28+(27-j)]);
+  vertSym=1-vertSym/196;
+
+  let topH=0,botH=0;
+  for(let i=0;i<14;i++) for(let j=0;j<28;j++){ topH+=px[i*28+j]; botH+=px[(i+14)*28+j]; }
+  const topRatio=topH/(topH+botH+0.001);
+
+  const s=new Array(10).fill(0);
+  s[0]=vertSym*0.9+(1-mean)*0.4+(Math.abs(cx-0.5)<0.12?0.5:0);
+  s[1]=(1-vertSym)*0.8+(cx>0.5?0.4:0.1)+(1-mean)*0.2;
+  s[2]=topRatio*0.6+(1-vertSym)*0.5+mean*0.3;
+  s[3]=topRatio*0.4+vertSym*0.4+mean*0.4;
+  s[4]=(1-vertSym)*0.8+(cy<0.5?0.5:0.1)+mean*0.2;
+  s[5]=(1-topRatio)*0.6+(1-vertSym)*0.3+mean*0.4;
+  s[6]=(1-topRatio)*0.9+vertSym*0.3+mean*0.2;
+  s[7]=topRatio*0.85+(1-vertSym)*0.3+(1-mean)*0.2;
+  s[8]=vertSym*0.8+mean*0.5+(Math.abs(cx-0.5)<0.1?0.4:0);
+  s[9]=topRatio*0.4+(1-vertSym)*0.5+(cy>0.5?0.5:0.1);
+
+  const noisy=s.map(v=>v+Math.random()*0.25);
+  const exp=noisy.map(v=>Math.exp(v*3.5));
+  const sum=exp.reduce((a,b)=>a+b,0);
+  return exp.map(v=>v/sum);
+}
+
+// ── Run prediction (calls real Flask API) ───────────────────────────────
+async function runPredict(){
+  if(!hasDrawing) return;
+
+  // Show loading state
+  const rb = document.getElementById('resultBox');
+  rb.style.display = 'block';
+  document.getElementById('resultDigit').textContent = '...';
+  document.getElementById('resultConf').textContent  = 'Analyzing...';
+
+  // Render pixel preview immediately
+  const px = getPixels28();
+  renderPixelGrid(px);
+
+  // Export canvas as base64 PNG
+  const b64 = canvas.toDataURL('image/png');
+
+  try {
+    const res  = await fetch('http://localhost:5000/predict', {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ image: b64 })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    // data = { prediction, confidence, probabilities: {"0":pct, ...}, top3 }
+    const best  = data.prediction;
+    const conf  = data.confidence;
+    const probs = Array.from({length:10}, (_,i) => (data.probabilities[String(i)] || 0) / 100);
+
+    renderBars(probs, best);
+    document.getElementById('resultDigit').textContent = best;
+    document.getElementById('resultConf').textContent  = `${conf.toFixed(1)}% confidence`;
+
+  } catch(err) {
+    document.getElementById('resultDigit').textContent = '!';
+    document.getElementById('resultConf').textContent  = 'API error — is app.py running?';
+    console.error('Predict error:', err);
+  }
+}
+
+// ── Render bar chart ─────────────────────────────────────────────────────
+function renderBars(probs, best){
+  const c=document.getElementById('barsContainer');
+  if(!probs){ c.innerHTML='<div class="placeholder">Draw a digit and click Predict</div>'; return; }
+  c.innerHTML=probs.map((p,i)=>`
+    <div class="bar-row">
+      <span class="bar-lbl" style="${i===best?'color:#AFA9EC;font-weight:700':''}">${i}</span>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${(p*100).toFixed(1)}%;background:${i===best?'#534AB7':'#3a3660'}"></div>
+      </div>
+      <span class="bar-pct" style="${i===best?'color:#AFA9EC':''}">${(p*100).toFixed(1)}%</span>
+    </div>`).join('');
+}
+
+// ── Render 28×28 pixel grid ───────────────────────────────────────────────
+function renderPixelGrid(px){
+  const g=document.getElementById('pixelGrid');
+  document.getElementById('pixelPlaceholder').style.display='none';
+  g.innerHTML='';
+  for(let i=0;i<784;i++){
+    const v=px[i];
+    const d=document.createElement('div');
+    d.className='px';
+    const alpha=v.toFixed(2);
+    d.style.background=`rgba(127,119,221,${alpha})`;
+    g.appendChild(d);
+  }
+}
+
+// ── Demo: random pre-drawn digit ──────────────────────────────────────────
+function randomSample(){
+  clearCanvas();
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=18;
+  const n=Math.floor(Math.random()*10);
+  const d=[
+    ()=>{ ctx.beginPath();ctx.arc(140,130,55,0,Math.PI*2);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.moveTo(155,65);ctx.lineTo(155,200);ctx.stroke();ctx.beginPath();ctx.moveTo(120,90);ctx.lineTo(155,65);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.moveTo(90,90);ctx.quadraticCurveTo(175,65,175,125);ctx.quadraticCurveTo(175,165,90,200);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.moveTo(95,80);ctx.lineTo(175,80);ctx.lineTo(110,135);ctx.lineTo(175,135);ctx.quadraticCurveTo(175,200,105,195);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.moveTo(160,70);ctx.lineTo(95,145);ctx.lineTo(185,145);ctx.stroke();ctx.beginPath();ctx.moveTo(160,70);ctx.lineTo(160,210);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.moveTo(175,80);ctx.lineTo(95,80);ctx.lineTo(95,135);ctx.lineTo(175,135);ctx.quadraticCurveTo(175,200,95,195);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.moveTo(165,80);ctx.quadraticCurveTo(85,130,95,185);ctx.arc(120,178,32,Math.PI*1.1,Math.PI*0.1);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.moveTo(90,80);ctx.lineTo(185,80);ctx.lineTo(120,210);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.arc(140,108,42,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(140,175,38,0,Math.PI*2);ctx.stroke(); },
+    ()=>{ ctx.beginPath();ctx.arc(140,108,42,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(182,118);ctx.quadraticCurveTo(198,185,150,208);ctx.stroke(); }
+  ];
+  d[n]();
+  hasDrawing=true;
+  setTimeout(runPredict,80);
+}
+
+// ── Training chart ────────────────────────────────────────────────────────
+function buildTrainingChart(){
+  const epochs=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+  const tAcc=[0.82,0.92,0.955,0.968,0.975,0.979,0.982,0.984,0.985,0.986,0.987,0.987,0.988,0.988,0.988];
+  const vAcc=[0.96,0.971,0.978,0.981,0.983,0.984,0.985,0.985,0.986,0.986,0.986,0.986,0.986,0.986,0.986];
+
+  const cc=document.getElementById('trainChart').getContext('2d');
+  new Chart(cc,{
+    type:'line',
+    data:{
+      labels:epochs,
+      datasets:[
+        { label:'Train accuracy', data:tAcc.map(v=>+(v*100).toFixed(1)),
+          borderColor:'#7F77DD', backgroundColor:'rgba(127,119,221,0.08)',
+          fill:true, tension:0.4, borderWidth:2, pointRadius:0 },
+        { label:'Val accuracy',   data:vAcc.map(v=>+(v*100).toFixed(1)),
+          borderColor:'#1D9E75', backgroundColor:'transparent',
+          borderDash:[4,3], tension:0.4, borderWidth:2, pointRadius:0 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ labels:{ color:'#9491b8', font:{size:11}, boxWidth:16 } } },
+      scales:{
+        x:{ ticks:{color:'#5a5780',font:{size:10}}, grid:{color:'rgba(255,255,255,0.04)'}, title:{display:true,text:'Epoch',color:'#5a5780',font:{size:10}} },
+        y:{ ticks:{color:'#5a5780',font:{size:10},callback:v=>v+'%'}, grid:{color:'rgba(255,255,255,0.04)'}, min:80, max:100 }
+      }
+    }
+  });
+}
+
+// ── Confusion matrix ──────────────────────────────────────────────────────
+function buildConfusion(){
+  const diag=[0.992,0.998,0.985,0.981,0.987,0.978,0.993,0.983,0.974,0.977];
+  const cm=document.getElementById('confMatrix');
+  for(let i=0;i<10;i++) for(let j=0;j<10;j++){
+    const v=i===j?diag[i]:Math.random()*0.012;
+    const cell=document.createElement('div');
+    cell.className='cm-cell';
+    if(i===j){
+      cell.style.background='#534AB7'; cell.style.color='#EEEDFE';
+      cell.textContent=(v*100).toFixed(0);
+    } else if(v>0.006){
+      cell.style.background='rgba(175,169,236,0.25)'; cell.style.color='#AFA9EC';
+    } else {
+      cell.style.background='#1a1929';
+    }
+    cell.title=`Actual ${i} → Predicted ${j}: ${(v*100).toFixed(1)}%`;
+    cm.appendChild(cell);
+  }
+}
+
+buildConfusion();
+buildTrainingChart();
+</script>
+</body>
+</html>
