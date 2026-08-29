@@ -18,7 +18,7 @@ import logging
 import numpy as np
 from PIL import Image, ImageOps
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
 import tensorflow as tf
 
@@ -135,6 +135,24 @@ def build_response(probs: np.ndarray) -> dict:
 # ══════════════════════════════════════════════════════════════════════════════
 # ROUTES
 # ══════════════════════════════════════════════════════════════════════════════
+
+@app.route("/", methods=["GET"])
+def index():
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html"), "r", encoding="utf-8") as f:
+            return f.read(), 200, {"Content-Type": "text/html"}
+    except FileNotFoundError:
+        return jsonify({
+            "service": "Handwritten Digit Recognition API",
+            "version": "1.0",
+            "endpoints": {
+                "GET /health": "Model status check",
+                "POST /predict": "Predict from base64 image",
+                "POST /predict/upload": "Predict from file upload",
+                "POST /predict/batch": "Batch predict multiple images"
+            }
+        })
+
 
 @app.route("/health", methods=["GET"])
 def health():
@@ -262,4 +280,4 @@ def predict_batch():
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     log.info("Starting server on port %d", port)
-    app.run(host="0.0.0.0", port=port, debug=False)
+    app.run(host="0.0.0.0", port=port, debug=True, use_reloader=False)

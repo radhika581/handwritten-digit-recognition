@@ -13,3 +13,7 @@ flask-cors>=4.0.0
 
 # Optional (for live webcam mode)
 # opencv-python>=4.8.0
+
+.\venv312\Scripts\activate
+
+ python app.py
