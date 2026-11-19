@@ -20,7 +20,6 @@ from PIL import Image, ImageOps
 
 from flask import Flask, request, jsonify, send_file
 from flask_cors import CORS
-import tensorflow as tf
 
 # ─── Logging ──────────────────────────────────────────────────────────────────
 logging.basicConfig(level=logging.INFO,
@@ -48,6 +47,13 @@ def get_model():
                 f"Model not found at '{MODEL_PATH}'. "
                 "Run train_model.py first."
             )
+        try:
+            import tensorflow as tf
+        except Exception as exc:
+            raise RuntimeError(
+                "TensorFlow could not be loaded. Windows Application Control or "
+                f"the environment is blocking it: {exc}"
+            ) from exc
         log.info("Loading model from %s", MODEL_PATH)
         model = tf.keras.models.load_model(MODEL_PATH)
         log.info("Model loaded successfully.")
