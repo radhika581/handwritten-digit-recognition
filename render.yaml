@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: handwritten-digit-recognition
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
